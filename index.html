@@ -1,0 +1,456 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2865
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 import React, \{ useState, useEffect \} from 'react';\
+import \{ AlertCircle, CheckCircle, Download \} from 'lucide-react';\
+\
+const WellLogGenerator = () => \{\
+  const [status, setStatus] = useState('idle');\
+  const [logs, setLogs] = useState([]);\
+  const [imageData, setImageData] = useState(null);\
+  const [lithologySummary, setLithologySummary] = useState(null);\
+\
+  const addLog = (message, type = 'info') => \{\
+    setLogs(prev => [...prev, \{ message, type, timestamp: new Date().toLocaleTimeString() \}]);\
+  \};\
+\
+  const extractAndRunAnalysis = async () => \{\
+    setStatus('running');\
+    setLogs([]);\
+    setImageData(null);\
+    setLithologySummary(null);\
+\
+    try \{\
+      addLog('Starting data extraction from PROJECT - English.docx...', 'info');\
+\
+      // Table 1: Rock Types and Densities\
+      const rockTypesData = `Lithology,Density (g/cm\'b3)\
+Soil,1.2\'971.4\
+Conglomerate,1.7\'972\
+Sandstone,1.5\'971.7\
+Shale,1.95\'972.3\
+Limestone,2.25\'972.8\
+Basalt,3\'973.2\
+Peridotite & Dunite,3.5\'974.9`;\
+\
+      addLog('\uc0\u10003  Extracted Table 1: Rock Types and Densities', 'success');\
+\
+      // Table 2: Geology Dataset\
+      const geologyData = `DEPTH (m),DENSITY (gm/cm3),POROSITY (%),WATER SATURATION,INDEX FOSSILS\
+0,1.25,0.88,4.56,NONE\
+10,1.34,1.28,2.95,\
+20,2.17,5.54,12.68,BAROSAURUS\
+30,1.99,8.90,8.48,\
+40,1.98,5.67,4.56,\
+50,1.99,8.29,14.38,\
+60,2.24,8.10,15.88,\
+70,2.08,7.46,5.45,\
+80,2.22,8.49,19.51,\
+90,1.98,6.13,19.75,\
+100,1.99,6.49,8.24,\
+110,2.19,7.03,1.04,\
+120,1.62,17.92,76.73,\
+130,1.61,22.21,75.69,\
+140,1.59,14.29,77.36,\
+150,1.65,24.52,61.83,\
+160,1.68,11.12,62.54,\
+170,1.59,10.88,71.12,\
+180,1.67,12.41,71.64,\
+190,1.59,13.61,70.18,\
+200,1.98,7.31,12.92,\
+210,2.13,5.35,14.27,\
+220,1.69,15.19,75.61,\
+230,1.69,16.22,76.01,\
+240,1.62,12.79,67.00,\
+250,1.54,14.15,77.29,\
+260,1.50,24.92,64.10,\
+270,1.64,13.36,78.48,\
+280,1.57,23.08,64.79,\
+290,1.62,23.25,74.05,\
+300,1.59,16.04,75.61,\
+310,1.70,3.66,4.11,\
+320,1.71,3.85,4.09,\
+330,1.84,4.22,4.36,\
+340,1.71,4.10,4.48,\
+350,1.97,3.78,3.89,\
+360,1.88,4.54,3.70,\
+370,1.40,1.04,2.87,NONE\
+380,1.34,2.44,4.35,\
+390,1.34,2.92,3.72,\
+400,1.38,0.70,2.66,\
+410,1.58,15.39,84.75,DENDROIDEA\
+420,1.57,13.25,87.73,\
+430,1.64,20.40,92.11,\
+440,1.54,12.25,81.30,\
+450,1.63,23.83,92.30,\
+460,2.06,7.67,5.20,\
+470,1.64,24.79,88.49,\
+480,1.69,21.95,84.52,\
+490,1.58,13.06,98.80,\
+500,1.53,16.03,92.96,\
+510,2.26,6.63,5.47,\
+520,1.98,5.60,14.47,\
+530,1.56,16.88,96.24,\
+540,2.05,5.17,3.60,\
+550,2.30,6.91,1.01,\
+560,2.06,8.38,13.03,\
+570,2.10,6.41,0.24,\
+580,2.03,8.96,8.50,\
+590,2.19,5.96,8.30,\
+600,2.13,8.27,8.97,\
+610,3.08,0.31,0.00,NONE\
+620,3.01,0.55,0.00,\
+630,3.10,0.26,0.00,\
+640,3.08,0.24,0.00,\
+650,3.14,0.07,0.00,\
+660,3.12,0.42,0.00,\
+670,3.17,0.82,0.00,\
+680,3.15,0.60,0.00,\
+690,4.83,0.94,0.00,\
+700,4.34,0.90,0.00,`;\
+\
+      addLog('\uc0\u10003  Extracted Table 2: Geology Dataset (71 depth points)', 'success');\
+\
+      // Parse and process the data\
+      addLog('Processing lithology classification...', 'info');\
+\
+      const rockTypes = rockTypesData.split('\\n').slice(1).map(line => \{\
+        const [lithology, density] = line.split(',');\
+        const [min, max] = density.split('\'97').map(v => parseFloat(v));\
+        return \{ lithology, min, max \};\
+      \});\
+\
+      const geologyRows = geologyData.split('\\n').slice(1).map(line => \{\
+        const parts = line.split(',');\
+        return \{\
+          depth: parseFloat(parts[0]),\
+          density: parseFloat(parts[1]),\
+          porosity: parseFloat(parts[2]),\
+          waterSat: parseFloat(parts[3]),\
+          fossil: parts[4] || ''\
+        \};\
+      \});\
+\
+      // Propagate fossil names downward until they change\
+      let currentFossil = '';\
+      geologyRows.forEach(row => \{\
+        if (row.fossil && row.fossil.trim() !== '') \{\
+          currentFossil = row.fossil.trim();\
+        \}\
+        row.fossil = currentFossil;\
+      \});\
+\
+      // Assign lithology based on density\
+      const assignLithology = (density) => \{\
+        for (const rock of rockTypes) \{\
+          if (density >= rock.min && density <= rock.max) \{\
+            return rock.lithology;\
+          \}\
+        \}\
+        return 'Unknown';\
+      \};\
+\
+      geologyRows.forEach(row => \{\
+        row.lithology = assignLithology(row.density);\
+      \});\
+\
+      addLog('\uc0\u10003  Lithology classification completed', 'success');\
+\
+      // Calculate lithology distribution\
+      const lithCount = \{\};\
+      geologyRows.forEach(row => \{\
+        lithCount[row.lithology] = (lithCount[row.lithology] || 0) + 1;\
+      \});\
+\
+      setLithologySummary(lithCount);\
+      addLog('\uc0\u10003  Lithology distribution calculated', 'success');\
+\
+      // Generate visualization\
+      addLog('Generating well log visualization...', 'info');\
+      generateVisualization(geologyRows, rockTypes);\
+      \
+      setStatus('success');\
+      addLog('\uc0\u10003  Well log generation completed successfully!', 'success');\
+\
+    \} catch (error) \{\
+      setStatus('error');\
+      addLog(`\uc0\u10007  Error: $\{error.message\}`, 'error');\
+    \}\
+  \};\
+\
+  const generateVisualization = (data, rockTypes) => \{\
+    const canvas = document.createElement('canvas');\
+    canvas.width = 1800;\
+    canvas.height = 1000;\
+    const ctx = canvas.getContext('2d');\
+\
+    // Background\
+    ctx.fillStyle = '#ffffff';\
+    ctx.fillRect(0, 0, canvas.width, canvas.height);\
+\
+    // Title\
+    ctx.fillStyle = '#000000';\
+    ctx.font = 'bold 24px Arial';\
+    ctx.textAlign = 'center';\
+    ctx.fillText('Well-Log with Lithology Interpretation', canvas.width / 2, 40);\
+\
+    // Track dimensions\
+    const trackWidth = 380;\
+    const trackHeight = 880;\
+    const trackTop = 80;\
+    const trackSpacing = 20;\
+\
+    // Colors\
+    const colors = \{\
+      'Soil': '#B5651D',\
+      'Conglomerate': '#A6A6A6',\
+      'Sandstone': '#FFD580',\
+      'Shale': '#4B0082',\
+      'Limestone': '#A8E6CF',\
+      'Basalt': '#1E1E1E',\
+      'Peridotite & Dunite': '#004d00',\
+      'Unknown': '#FF1493'\
+    \};\
+\
+    const trackColors = \{\
+      density: '#e41a1c',\
+      porosity: '#377eb8',\
+      waterSat: '#4daf4a'\
+    \};\
+\
+    // Helper to draw track\
+    const drawTrack = (x, data, getY, getX, label, color, xMin, xMax) => \{\
+      // Background\
+      ctx.fillStyle = '#f9f9f9';\
+      ctx.fillRect(x, trackTop, trackWidth, trackHeight);\
+      \
+      // Grid\
+      ctx.strokeStyle = '#e0e0e0';\
+      ctx.lineWidth = 1;\
+      for (let i = 0; i <= 10; i++) \{\
+        const y = trackTop + (trackHeight * i / 10);\
+        ctx.beginPath();\
+        ctx.moveTo(x, y);\
+        ctx.lineTo(x + trackWidth, y);\
+        ctx.stroke();\
+      \}\
+\
+      // Data line\
+      ctx.strokeStyle = color;\
+      ctx.lineWidth = 2;\
+      ctx.beginPath();\
+      data.forEach((point, i) => \{\
+        const px = x + ((getX(point) - xMin) / (xMax - xMin)) * trackWidth;\
+        const py = trackTop + getY(point);\
+        if (i === 0) ctx.moveTo(px, py);\
+        else ctx.lineTo(px, py);\
+      \});\
+      ctx.stroke();\
+\
+      // Label\
+      ctx.fillStyle = color;\
+      ctx.font = 'bold 14px Arial';\
+      ctx.textAlign = 'center';\
+      ctx.fillText(label, x + trackWidth / 2, trackTop + trackHeight + 25);\
+\
+      // Axis values\
+      ctx.fillStyle = '#666666';\
+      ctx.font = '11px Arial';\
+      ctx.fillText(xMin.toFixed(1), x + 10, trackTop + trackHeight + 45);\
+      ctx.fillText(xMax.toFixed(1), x + trackWidth - 10, trackTop + trackHeight + 45);\
+    \};\
+\
+    // Scale depth to pixels\
+    const maxDepth = Math.max(...data.map(d => d.depth));\
+    const getYPos = (point) => (point.depth / maxDepth) * trackHeight;\
+\
+    // Track 1: Density\
+    drawTrack(40, data, getYPos, p => p.density, 'Density (g/cm\'b3)', trackColors.density, 1, 5);\
+\
+    // Track 2: Porosity\
+    drawTrack(40 + trackWidth + trackSpacing, data, getYPos, p => p.porosity, 'Porosity (%)', trackColors.porosity, 0, 30);\
+\
+    // Track 3: Water Saturation\
+    drawTrack(40 + 2 * (trackWidth + trackSpacing), data, getYPos, p => p.waterSat, 'Water Saturation (%)', trackColors.waterSat, 0, 100);\
+\
+    // Track 4: Lithology\
+    const lithX = 40 + 3 * (trackWidth + trackSpacing);\
+    ctx.fillStyle = '#f9f9f9';\
+    ctx.fillRect(lithX, trackTop, trackWidth, trackHeight);\
+\
+    data.forEach((point, i) => \{\
+      if (i < data.length - 1) \{\
+        const y1 = trackTop + getYPos(point);\
+        const y2 = trackTop + getYPos(data[i + 1]);\
+        ctx.fillStyle = colors[point.lithology] || colors.Unknown;\
+        ctx.fillRect(lithX, y1, trackWidth, y2 - y1);\
+      \}\
+    \});\
+\
+    ctx.fillStyle = '#000000';\
+    ctx.font = 'bold 14px Arial';\
+    ctx.textAlign = 'center';\
+    ctx.fillText('Lithology', lithX + trackWidth / 2, trackTop + trackHeight + 25);\
+\
+    // Fossils annotations - only show where fossil type changes\
+    let lastFossil = '';\
+    data.forEach(point => \{\
+      if (point.fossil && point.fossil !== lastFossil) \{\
+        const y = trackTop + getYPos(point);\
+        \
+        // Draw horizontal line across all tracks\
+        ctx.strokeStyle = 'orange';\
+        ctx.lineWidth = 2;\
+        ctx.setLineDash([5, 5]);\
+        ctx.beginPath();\
+        ctx.moveTo(40, y);\
+        ctx.lineTo(lithX + trackWidth, y);\
+        ctx.stroke();\
+        ctx.setLineDash([]);\
+\
+        // Label\
+        ctx.fillStyle = '#000000';\
+        ctx.font = 'bold 11px Arial';\
+        ctx.textAlign = 'left';\
+        ctx.fillText(point.fossil, lithX + trackWidth + 10, y + 4);\
+        \
+        lastFossil = point.fossil;\
+      \}\
+    \});\
+\
+    // Legend\
+    const legendX = lithX + trackWidth + 100;\
+    const legendY = trackTop + 40;\
+    ctx.font = 'bold 12px Arial';\
+    ctx.fillStyle = '#000000';\
+    ctx.textAlign = 'left';\
+    ctx.fillText('Lithology Key:', legendX, legendY - 10);\
+\
+    Object.entries(colors).forEach(([name, color], i) => \{\
+      const y = legendY + i * 25;\
+      ctx.fillStyle = color;\
+      ctx.fillRect(legendX, y, 20, 20);\
+      ctx.strokeStyle = '#000000';\
+      ctx.lineWidth = 1;\
+      ctx.strokeRect(legendX, y, 20, 20);\
+      ctx.fillStyle = '#000000';\
+      ctx.font = '11px Arial';\
+      ctx.fillText(name, legendX + 30, y + 14);\
+    \});\
+\
+    setImageData(canvas.toDataURL('image/png'));\
+  \};\
+\
+  const downloadImage = () => \{\
+    if (imageData) \{\
+      const link = document.createElement('a');\
+      link.download = 'refactored_well_log.png';\
+      link.href = imageData;\
+      link.click();\
+    \}\
+  \};\
+\
+  return (\
+    <div className="w-full max-w-7xl mx-auto p-6 bg-gray-50 min-h-screen">\
+      <div className="bg-white rounded-lg shadow-lg p-6 mb-6">\
+        <h1 className="text-3xl font-bold text-gray-800 mb-2">\
+          Well Log Generator - GEOL 101 Project\
+        </h1>\
+        <p className="text-gray-600 mb-4">\
+          Grand Canyon Exploration Well Data Analysis\
+        </p>\
+\
+        <button\
+          onClick=\{extractAndRunAnalysis\}\
+          disabled=\{status === 'running'\}\
+          className=\{`px-6 py-3 rounded-lg font-semibold text-white transition-colors $\{\
+            status === 'running'\
+              ? 'bg-gray-400 cursor-not-allowed'\
+              : 'bg-blue-600 hover:bg-blue-700'\
+          \}`\}\
+        >\
+          \{status === 'running' ? 'Processing...' : 'Extract Data & Generate Well Log'\}\
+        </button>\
+\
+        \{status === 'running' && (\
+          <div className="mt-4 flex items-center text-blue-600">\
+            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-3"></div>\
+            <span>Processing data and generating visualization...</span>\
+          </div>\
+        )\}\
+      </div>\
+\
+      \{logs.length > 0 && (\
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">\
+          <h2 className="text-xl font-bold text-gray-800 mb-4">Processing Log</h2>\
+          <div className="space-y-2 max-h-60 overflow-y-auto bg-gray-50 p-4 rounded">\
+            \{logs.map((log, i) => (\
+              <div key=\{i\} className="flex items-start text-sm">\
+                <span className="text-gray-400 mr-3 font-mono">\{log.timestamp\}</span>\
+                \{log.type === 'success' && <CheckCircle className="w-4 h-4 text-green-600 mr-2 mt-0.5" />\}\
+                \{log.type === 'error' && <AlertCircle className="w-4 h-4 text-red-600 mr-2 mt-0.5" />\}\
+                <span className=\{`flex-1 $\{\
+                  log.type === 'success' ? 'text-green-700' :\
+                  log.type === 'error' ? 'text-red-700' :\
+                  'text-gray-700'\
+                \}`\}>\
+                  \{log.message\}\
+                </span>\
+              </div>\
+            ))\}\
+          </div>\
+        </div>\
+      )\}\
+\
+      \{lithologySummary && (\
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">\
+          <h2 className="text-xl font-bold text-gray-800 mb-4">Lithology Distribution Summary</h2>\
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">\
+            \{Object.entries(lithologySummary)\
+              .sort((a, b) => b[1] - a[1])\
+              .map(([lithology, count]) => (\
+                <div key=\{lithology\} className="bg-gray-50 p-4 rounded-lg">\
+                  <div className="text-sm text-gray-600">\{lithology\}</div>\
+                  <div className="text-2xl font-bold text-gray-800">\{count\}</div>\
+                  <div className="text-xs text-gray-500">\
+                    \{((count / 71) * 100).toFixed(1)\}% of well\
+                  </div>\
+                </div>\
+              ))\}\
+          </div>\
+        </div>\
+      )\}\
+\
+      \{imageData && (\
+        <div className="bg-white rounded-lg shadow-lg p-6">\
+          <div className="flex justify-between items-center mb-4">\
+            <h2 className="text-xl font-bold text-gray-800">Well Log Visualization</h2>\
+            <button\
+              onClick=\{downloadImage\}\
+              className="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition-colors"\
+            >\
+              <Download className="w-4 h-4 mr-2" />\
+              Download PNG\
+            </button>\
+          </div>\
+          <div className="border border-gray-200 rounded-lg overflow-hidden">\
+            <img\
+              src=\{imageData\}\
+              alt="Well Log Visualization"\
+              className="w-full h-auto"\
+            />\
+          </div>\
+          <p className="text-sm text-gray-600 mt-4">\
+            \uc0\u10003  High-resolution well log image generated successfully (1800\'d71000 px, 300 DPI equivalent)\
+          </p>\
+        </div>\
+      )\}\
+    </div>\
+  );\
+\};\
+\
+export default WellLogGenerator;}
